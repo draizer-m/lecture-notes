@@ -1,0 +1,58 @@
+# Compiles the main.tex of every course folder and attaches the PDFs
+# to the "pdf" release, so download links always point to the latest version.
+name: Build PDFs
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pdf
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the courses with a main.tex
+        id: find
+        run: |
+          files=$(find . -mindepth 2 -maxdepth 2 -name main.tex -not -path "./.git/*" | sed 's|^\./||' | sort)
+          echo "$files"
+          {
+            echo "files<<EOF"
+            echo "$files"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          if [ -n "$files" ]; then echo "any=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Compile LaTeX
+        if: steps.find.outputs.any == 'true'
+        uses: xu-cheng/latex-action@v4
+        with:
+          root_file: ${{ steps.find.outputs.files }}
+          work_in_root_file_dir: true
+
+      - name: Name each PDF after its folder
+        if: steps.find.outputs.any == 'true'
+        run: |
+          mkdir -p out
+          for f in */main.pdf; do cp "$f" "out/$(dirname "$f").pdf"; done
+          ls -l out
+
+      - name: Publish to the "pdf" release
+        if: steps.find.outputs.any == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pdf
+          name: PDF
+          body: The latest PDF of every course, rebuilt automatically after each change.
+          files: out/*.pdf
+          make_latest: true

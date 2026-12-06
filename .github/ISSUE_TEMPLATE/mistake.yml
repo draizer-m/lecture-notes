@@ -1,0 +1,30 @@
+name: Report a mistake
+description: Found an error in the notes? Tell me where.
+title: "[Mistake] "
+labels: ["mistake"]
+body:
+  - type: dropdown
+    id: course
+    attributes:
+      label: Course
+      options:
+        - Detection Techniques
+        - Statistical Physics
+        - General Relativity
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Page, section or equation number.
+      placeholder: "Page 42, eq. (3.7)"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What's wrong
+      description: Describe the mistake and, if you can, the correct version.
+    validations:
+      required: true
